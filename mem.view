@@ -1,0 +1,38 @@
+# Version:1.0 MMMC View Definition File
+# Do Not Remove Above Line
+
+# Step 1: Create Library Sets for std.cells 
+create_library_set -name WC_LIBSET -timing /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/tcbn65lpwc.lib
+create_library_set -name BC_LIBSET -timing /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/tcbn65lpbc.lib
+
+# Macro lib-sets
+create_library_set -name M_WC_LIBSET -timing /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/tsdn65lplla1024x32m4s_200a_ss1p08v125c.lib 
+create_library_set -name M_BC_LIBSET -timing /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/tsdn65lplla1024x32m4s_200a_ff1p32v0c.lib
+
+# Step 2: Create Timing Conditions using library sets
+create_timing_condition -name WC -library_sets {WC_LIBSET M_WC_LIBSET}
+create_timing_condition -name BC -library_sets {BC_LIBSET M_BC_LIBSET}
+create_timing_condition -name T_M_WC -library_sets {M_WC_LIBSET WC_LIBSET}
+create_timing_condition -name T_M_BC -library_sets {M_BC_LIBSET WC_LIBSET}
+
+# Step 3: RC Corners (ensure no duplicate RC_TC)
+create_rc_corner -name RC_WC -cap_table /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/captable/cln65lp_1p09m+alrdl_top2_rcworst.captable
+create_rc_corner -name RC_BC -cap_table /home/cc/Downloads/Lab_05_Materials/macro_lab/dp_sram/tsdn65lplla1024x32m4s_200a/SYNOPSYS/captable/cln65lp_1p09m+alrdl_top2_rcbest.captable
+
+# Step 4: Constraint Mode
+create_constraint_mode -name constraints -sdc_files {/home/cc/Downloads/Lab_05_Materials/macro_lab/mem.sdc}
+
+# Step 5: Delay Corners using timing conditions and RC corners
+create_delay_corner -name DC_WC -timing_condition {WC} -rc_corner {RC_WC}
+create_delay_corner -name DC_BC -timing_condition {BC} -rc_corner {RC_BC}
+create_delay_corner -name DC_M_WC -timing_condition {T_M_WC} -rc_corner {RC_WC}
+create_delay_corner -name DC_M_BC -timing_condition {T_M_BC} -rc_corner {RC_BC}
+
+# Step 6: Analysis Views
+create_analysis_view -name slow -constraint_mode {constraints} -delay_corner {DC_WC}
+create_analysis_view -name fast -constraint_mode {constraints} -delay_corner {DC_BC}
+create_analysis_view -name m_slow -constraint_mode {constraints} -delay_corner {DC_M_WC} 
+create_analysis_view -name m_fast -constraint_mode {constraints} -delay_corner {DC_M_BC} 
+
+# Step 7: Set Active Views
+set_analysis_view -setup {slow m_slow} -hold {fast m_fast}
